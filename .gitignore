@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Virtual env
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Secrets & local
+.env
+.env.local
+*.key
+credentials.json
+
+# Data (large, separately versioned via DVC later)
+data/public/*
+data/synthetic/*
+data/curated/*
+!data/**/.gitkeep
+
+# Results
+outputs/results_raw/*
+!outputs/results_raw/.gitkeep
+
+# Logs
+*.log
+logs/
+
+# Superpowers workspace
+.superpowers/
+
+# Local DuckDB
+*.duckdb
+*.duckdb.wal
