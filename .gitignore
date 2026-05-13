@@ -29,9 +29,12 @@ env/
 credentials.json
 
 # Data (large, separately versioned via DVC later)
-data/public/*
-data/synthetic/*
-data/curated/*
+data/public/**
+data/synthetic/**
+data/curated/**
+!data/public/
+!data/synthetic/
+!data/curated/
 !data/**/.gitkeep
 
 # Results
