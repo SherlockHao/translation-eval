@@ -34,5 +34,5 @@ def _dummy_vendor_env(monkeypatch):
     test_*_attributes 测试中没有 mock 的代码路径仍会触发凭证校验。
     设置 dummy env 让 __init__ 通过，真实调用仍被 unit test 里的 @patch mock。
     """
-    for k in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY", "DEEPL_API_KEY"):
+    for k in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY", "DEEPL_API_KEY", "AZURE_SPEECH_KEY", "AZURE_SPEECH_REGION"):
         monkeypatch.setenv(k, "test-dummy-key")
