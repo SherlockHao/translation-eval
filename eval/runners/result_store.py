@@ -61,6 +61,7 @@ class ResultStore:
     def __init__(self, path: str | Path):
         self._path = str(path)
         self._con = duckdb.connect(self._path)
+        self.create_schema()
 
     def create_schema(self) -> None:
         self._con.execute(SCHEMA)
@@ -75,7 +76,7 @@ class ResultStore:
                 rec.source_audio, rec.reference_audio, rec.hypothesis_audio,
                 rec.transcript_source_lang,
                 rec.latency_ms, rec.model_version, rec.cost_usd,
-                rec.run_started_at, json.dumps(rec.metadata),
+                rec.run_started_at, json.dumps(rec.metadata, default=str),
             ],
         )
 
