@@ -19,7 +19,6 @@ class CascadedS2S(S2SAdapter):
         self,
         asr_mt_model: str = "gpt-4o",
         output_dir: Path | str = "outputs/s2s_audio",
-        **_kwargs,  # 接受 registry 传入的多余配置（如 tts_voice_*）
     ):
         self._s2t = WhisperAPIS2T(mt_model=asr_mt_model)
         self._azure_key = os.environ.get("AZURE_SPEECH_KEY", "")

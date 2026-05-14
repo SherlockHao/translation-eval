@@ -51,7 +51,7 @@ class AzureSpeechTranslationS2S(S2SAdapter):
         if result.reason != speechsdk.ResultReason.TranslatedSpeech:
             latency_ms = (time.perf_counter() - start) * 1000.0
             return S2SResult(
-                audio_path=Path(),
+                audio_path=None,
                 text_intermediate=None,
                 latency_ms=latency_ms,
                 model_version=self.model_version,

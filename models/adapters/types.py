@@ -46,8 +46,12 @@ class S2TResult:
 
 @dataclass
 class S2SResult:
-    """语音→语音翻译结果。"""
-    audio_path: Path  # 输出语音文件
+    """语音→语音翻译结果。
+
+    错误约定：合成失败时 audio_path 为 None。下游代码应先检查
+    metadata.get("error") 或 audio_path is not None 而非 audio_path.exists()。
+    """
+    audio_path: Path | None  # 输出语音文件；失败时为 None
     text_intermediate: str | None  # 中间文本（cascaded 一般有；端到端可能没有）
     latency_ms: float
     model_version: str
