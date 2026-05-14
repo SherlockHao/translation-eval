@@ -24,3 +24,15 @@ class DummyT2T(T2TAdapter):
 @pytest.fixture
 def dummy_t2t():
     return DummyT2T()
+
+
+@pytest.fixture(autouse=True)
+def _dummy_vendor_env(monkeypatch):
+    """让 adapter __init__ 在测试环境下不需要真实 API key。
+
+    Why: SDK 客户端在构造时立即做凭证校验。即使我们 mock 了 SDK 类，
+    test_*_attributes 测试中没有 mock 的代码路径仍会触发凭证校验。
+    设置 dummy env 让 __init__ 通过，真实调用仍被 unit test 里的 @patch mock。
+    """
+    for k in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY", "DEEPL_API_KEY"):
+        monkeypatch.setenv(k, "test-dummy-key")

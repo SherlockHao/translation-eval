@@ -14,6 +14,7 @@
 - 已读 `docs/superpowers/specs/2026-05-13-translation-eval-research-design.md`
 - 拥有以下 API key（写入 `.env`，不提交 git）：`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `DEEPL_API_KEY`, `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`, `GOOGLE_APPLICATION_CREDENTIALS`
 - 系统装有 Python 3.11+ 和 uv（`curl -LsSf https://astral.sh/uv/install.sh | sh`）
+- 注：单元测试不需要真实 API key —— `tests/adapters/conftest.py` 中的 autouse fixture 会注入 dummy env vars，让 SDK 客户端的 `__init__` 凭证校验通过。真正的 API 调用在 unit test 中被 `@patch` mock；只有在运行 `scripts/run_toy_eval.py`（Task 24）等集成场景时才需要真 key。
 
 ---
 
