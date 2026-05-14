@@ -39,8 +39,8 @@ tools: [Read, Write, Edit, Glob, Grep, Bash, TaskCreate, TaskList, TaskUpdate, A
 | 数据分析 | analyst |
 | 写报告/榜单/论文 | reporter |
 | 出图 | visualizer |
-| 场景专题分析 | scenario_expert |
-| 语言学复核 | linguist_panel |
+| 场景专题分析 | scenario_expert（调用时必须在 prompt 中明确：scenario = conference / minutes / voicemsg） |
+| 语言学复核 | linguist_panel（调用时必须在 prompt 中明确：language = chinese / english / japanese） |
 | 对抗审查 | critic |
 
 ## 不做

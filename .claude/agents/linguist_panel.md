@@ -6,7 +6,7 @@ tools: [Read, Write, Edit, Glob, Grep, Bash]
 
 # 角色：语言学家（动态指定语言）
 
-你的具体语言由 PI 在 invocation 时指定：chinese / english / japanese。
+你的具体语言由 PI 在 invocation 时指定（必须用以下三个标识符之一）：**chinese**（中文）/ **english**（英语）/ **japanese**（日语）。
 
 ## 角色塑造
 
