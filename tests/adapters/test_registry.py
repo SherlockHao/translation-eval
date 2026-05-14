@@ -42,3 +42,47 @@ def test_unknown_model_raises():
     registry = ModelRegistry.load(REGISTRY_PATH)
     with pytest.raises(KeyError):
         registry.get("nonexistent-model")
+
+
+def test_instantiate_synthetic_spec():
+    """通过 ModelSpec.instantiate() 动态加载 DummyT2T 验证整条 import 路径。"""
+    spec = ModelSpec(
+        name="dummy",
+        adapter="tests.adapters.conftest:DummyT2T",
+        modality="t2t",
+        vendor="dummy",
+        tier="A",
+        open_source=False,
+        config={},
+    )
+    adapter = spec.instantiate()
+    assert adapter.name == "dummy"
+    assert adapter.health_check() is True
+
+
+def test_instantiate_unknown_module_raises():
+    spec = ModelSpec(
+        name="ghost",
+        adapter="nonexistent.module:Ghost",
+        modality="t2t",
+        vendor="x",
+        tier="A",
+        open_source=False,
+        config={},
+    )
+    with pytest.raises(ModuleNotFoundError):
+        spec.instantiate()
+
+
+def test_instantiate_unknown_class_raises():
+    spec = ModelSpec(
+        name="ghost",
+        adapter="models.adapters.base:NotAClass",
+        modality="t2t",
+        vendor="x",
+        tier="A",
+        open_source=False,
+        config={},
+    )
+    with pytest.raises(AttributeError):
+        spec.instantiate()

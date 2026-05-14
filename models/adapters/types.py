@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
+from typing import Any
 
 
 class Modality(str, Enum):
@@ -19,7 +20,7 @@ class T2TResult:
     latency_ms: float
     model_version: str
     cost_usd: float | None = None
-    metadata: dict = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -40,7 +41,7 @@ class S2TResult:
     segments: list[S2TSegment] = field(default_factory=list)
     transcript_source_lang: str | None = None  # 源语转写文本（如有）
     cost_usd: float | None = None
-    metadata: dict = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -51,4 +52,4 @@ class S2SResult:
     latency_ms: float
     model_version: str
     cost_usd: float | None = None
-    metadata: dict = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
