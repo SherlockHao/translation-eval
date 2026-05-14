@@ -1,0 +1,86 @@
+# 模型注册表。新增模型时在此追加；adapter 实现在 models/adapters/。
+# 字段：
+#   name: 唯一标识（用于 CLI / 结果存储）
+#   adapter: Python 类路径
+#   modality: t2t / s2t / s2s
+#   vendor: 厂商分组
+#   tier: A / B / C（评测优先级）
+#   open_source: true / false
+
+t2t:
+  - name: gpt-4o
+    adapter: models.adapters.openai_t2t:OpenAIT2T
+    modality: t2t
+    vendor: openai
+    tier: A
+    open_source: false
+    config:
+      model: gpt-4o
+  - name: claude-3-7-sonnet
+    adapter: models.adapters.anthropic_t2t:AnthropicT2T
+    modality: t2t
+    vendor: anthropic
+    tier: A
+    open_source: false
+    config:
+      model: claude-3-7-sonnet-20250219
+  - name: gemini-2-pro
+    adapter: models.adapters.google_t2t:GoogleGeminiT2T
+    modality: t2t
+    vendor: google
+    tier: A
+    open_source: false
+    config:
+      model: gemini-2.0-pro-exp
+  - name: deepl
+    adapter: models.adapters.deepl_t2t:DeepLT2T
+    modality: t2t
+    vendor: deepl
+    tier: A
+    open_source: false
+    config: {}
+
+s2t:
+  - name: whisper-api
+    adapter: models.adapters.openai_s2t:WhisperAPIS2T
+    modality: s2t
+    vendor: openai
+    tier: A
+    open_source: false
+    config:
+      model: whisper-1
+  - name: azure-speech
+    adapter: models.adapters.azure_s2t:AzureSpeechS2T
+    modality: s2t
+    vendor: microsoft
+    tier: A
+    open_source: false
+    config: {}
+  - name: google-stt
+    adapter: models.adapters.google_s2t:GoogleSTTS2T
+    modality: s2t
+    vendor: google
+    tier: A
+    open_source: false
+    config: {}
+
+s2s:
+  - name: azure-speech-translation
+    adapter: models.adapters.azure_s2s:AzureSpeechTranslationS2S
+    modality: s2s
+    vendor: microsoft
+    tier: A
+    open_source: false
+    config: {}
+  - name: cascaded-whisper-gpt4o-azure-tts
+    adapter: models.adapters.cascaded_s2s:CascadedS2S
+    modality: s2s
+    vendor: composite
+    tier: A
+    open_source: false
+    config:
+      asr: whisper-api
+      mt: gpt-4o
+      tts_voice_zh: zh-CN-XiaoxiaoNeural
+      tts_voice_en: en-US-JennyNeural
+      tts_voice_ja: ja-JP-NanamiNeural
