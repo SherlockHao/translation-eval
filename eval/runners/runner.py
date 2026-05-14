@@ -1,7 +1,6 @@
 """评测执行器。Phase 0 单线程实现；Phase 1+ 加并行 / 断点续跑。"""
 from __future__ import annotations
 
-import json
 import logging
 from datetime import datetime, timezone
 

@@ -248,7 +248,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/translation_eval"]
+packages = ["src/translation_eval", "eval", "models"]
 
 [tool.ruff]
 line-length = 100
@@ -262,6 +262,7 @@ ignore = ["E501"]
 testpaths = ["tests"]
 python_files = "test_*.py"
 asyncio_mode = "auto"
+pythonpath = ["."]
 ```
 
 - [ ] **Step 2: 创建包入口**
@@ -1093,6 +1094,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
+from typing import Any
 
 
 class Modality(str, Enum):
@@ -1108,7 +1110,7 @@ class T2TResult:
     latency_ms: float
     model_version: str
     cost_usd: float | None = None
-    metadata: dict = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -1129,18 +1131,22 @@ class S2TResult:
     segments: list[S2TSegment] = field(default_factory=list)
     transcript_source_lang: str | None = None  # 源语转写文本（如有）
     cost_usd: float | None = None
-    metadata: dict = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
 class S2SResult:
-    """语音→语音翻译结果。"""
-    audio_path: Path  # 输出语音文件
+    """语音→语音翻译结果。
+
+    错误约定：合成失败时 audio_path 为 None。下游代码应先检查
+    metadata.get("error") 或 audio_path is not None 而非 audio_path.exists()。
+    """
+    audio_path: Path | None  # 输出语音文件；失败时为 None
     text_intermediate: str | None  # 中间文本（cascaded 一般有；端到端可能没有）
     latency_ms: float
     model_version: str
     cost_usd: float | None = None
-    metadata: dict = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 ```
 
 - [ ] **Step 4: 实现 base.py**
@@ -1308,11 +1314,7 @@ s2s:
     tier: A
     open_source: false
     config:
-      asr: whisper-api
-      mt: gpt-4o
-      tts_voice_zh: zh-CN-XiaoxiaoNeural
-      tts_voice_en: en-US-JennyNeural
-      tts_voice_ja: ja-JP-NanamiNeural
+      asr_mt_model: gpt-4o
 ```
 
 - [ ] **Step 2: 写 registry loader 测试**
@@ -2525,7 +2527,7 @@ class AzureSpeechTranslationS2S(S2SAdapter):
         if result.reason != speechsdk.ResultReason.TranslatedSpeech:
             latency_ms = (time.perf_counter() - start) * 1000.0
             return S2SResult(
-                audio_path=Path(),
+                audio_path=None,
                 text_intermediate=None,
                 latency_ms=latency_ms,
                 model_version=self.model_version,
@@ -2659,7 +2661,6 @@ class CascadedS2S(S2SAdapter):
         self,
         asr_mt_model: str = "gpt-4o",
         output_dir: Path | str = "outputs/s2s_audio",
-        **_kwargs,  # 接受 registry 传入的多余配置（如 tts_voice_*）
     ):
         self._s2t = WhisperAPIS2T(mt_model=asr_mt_model)
         self._azure_key = os.environ.get("AZURE_SPEECH_KEY", "")
@@ -2910,8 +2911,12 @@ import sacrebleu
 
 
 def compute_bleu(hypotheses: list[str], references: list[str]) -> float:
-    """SacreBLEU。references 是单参考翻译列表（同长度于 hypotheses）。"""
-    score = sacrebleu.corpus_bleu(hypotheses, [references])
+    """SacreBLEU。references 是单参考翻译列表（同长度于 hypotheses）。
+
+    use_effective_order=True 避免短句（<4 词）因没有 4-gram 而得 0.0；
+    对于 4+ 词的句子（FLORES 等正常长度）和默认 4-gram BLEU 行为完全一致。
+    """
+    score = sacrebleu.corpus_bleu(hypotheses, [references], use_effective_order=True)
     return float(score.score)
 
 
@@ -3073,6 +3078,7 @@ class ResultStore:
     def __init__(self, path: str | Path):
         self._path = str(path)
         self._con = duckdb.connect(self._path)
+        self.create_schema()
 
     def create_schema(self) -> None:
         self._con.execute(SCHEMA)
@@ -3087,7 +3093,7 @@ class ResultStore:
                 rec.source_audio, rec.reference_audio, rec.hypothesis_audio,
                 rec.transcript_source_lang,
                 rec.latency_ms, rec.model_version, rec.cost_usd,
-                rec.run_started_at, json.dumps(rec.metadata),
+                rec.run_started_at, json.dumps(rec.metadata, default=str),
             ],
         )
 
@@ -3239,6 +3245,11 @@ class EvaluationRunner:
         for sample in samples:
             try:
                 result = self._call_adapter(adapter, sample, modality)
+                # Use vars() lookups for optional fields so absent attributes
+                # default to None rather than auto-generated values (e.g. MagicMock).
+                fields = vars(result) if hasattr(result, "__dict__") else {}
+                audio_path = fields.get("audio_path")
+                transcript = fields.get("transcript_source_lang")
                 rec = ResultRecord(
                     run_id=run_id,
                     sample_id=sample.id,
@@ -3251,8 +3262,8 @@ class EvaluationRunner:
                     hypothesis_text=getattr(result, "text", None) or getattr(result, "text_intermediate", None),
                     source_audio=str(sample.source_audio) if sample.source_audio else None,
                     reference_audio=str(sample.reference_audio) if sample.reference_audio else None,
-                    hypothesis_audio=str(getattr(result, "audio_path", "")) or None,
-                    transcript_source_lang=getattr(result, "transcript_source_lang", None),
+                    hypothesis_audio=str(audio_path) if audio_path else None,
+                    transcript_source_lang=transcript,
                     latency_ms=getattr(result, "latency_ms", 0.0),
                     model_version=getattr(result, "model_version", ""),
                     cost_usd=getattr(result, "cost_usd", None),
@@ -3504,7 +3515,7 @@ Expected: 所有测试通过。如果有失败，立即修复后再继续。
 ## 已交付
 
 - [x] 仓库初始化（git + 目录结构 + Python 工程）
-- [x] 13 个 agent 定义文件（4 层架构落地）
+- [x] 13 个 agent 定义文件（5 层架构落地）
 - [x] 9 个模型适配器（4 t2t + 3 s2t + 2 s2s）
 - [x] FLORES 数据加载
 - [x] 自动指标（BLEU / chrF / WER / CER）
@@ -3547,7 +3558,7 @@ Expected: 干净的 commit 历史 + tag `phase-0-complete`。
 
 完成所有 Task 后回到这里逐项打勾：
 
-- [ ] `git log --oneline` 显示约 25 个 commit + 1 个 tag
+- [ ] `git log --oneline` 显示约 30 个 commit；git tag phase-0-complete 推迟到 Task 24 跑通后打
 - [ ] `uv run pytest` 全绿
 - [ ] `outputs/results_raw/toy.duckdb` 存在
 - [ ] `outputs/results_raw/toy_report.md` 含真实 BLEU/chrF 数字

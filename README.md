@@ -7,7 +7,7 @@ AI 翻译能力评测研究项目。面向企业协作（钉钉式）场景，�
 - 顶层设计：[docs/superpowers/specs/2026-05-13-translation-eval-research-design.md](docs/superpowers/specs/2026-05-13-translation-eval-research-design.md)
 - 实施计划（按 Phase）：[docs/superpowers/plans/](docs/superpowers/plans/)
 
-> **注**：项目处于 Phase 0 启动阶段，以下步骤将在 Phase 0 完成后可用。
+> **注**：项目处于 Phase 0 收尾阶段。基础设施、9 个适配器、评测管线、44 个单元测试已就位；toy 评测脚本就绪但需 `OPENAI_API_KEY` 才能跑（Task 24 待执行）。
 
 ## 快速开始
 
